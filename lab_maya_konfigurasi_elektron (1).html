@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lab Maya: Konfigurasi Elektron Mekanika Kuantum</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+        
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #020617; /* Slate 950 */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Inter', sans-serif;
+            overflow: hidden;
+        }
+
+        /* Enforce 16:9 aspect ratio scaling */
+        :root {
+            --app-width: 100vw;
+            --app-height: 56.25vw;
+        }
+        @media (min-aspect-ratio: 16/9) {
+            :root {
+                --app-width: 177.78vh;
+                --app-height: 100vh;
+            }
+        }
+
+        #app-container {
+            width: var(--app-width);
+            height: var(--app-height);
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            position: relative;
+            box-shadow: 0 0 30px rgba(6, 182, 212, 0.2);
+            color: white;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* Custom Scrollbar for text areas if needed */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(30, 41, 59, 0.5); 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #06b6d4; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #0891b2; 
+        }
+
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .harpoon {
+            font-family: 'Times New Roman', Times, serif; /* Better rendering for unicode harpoons */
+        }
+
+        /* Loading Animation Styles */
+        .loader {
+            width: 300px;
+            height: 10px;
+            background-color: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .loader-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #06b6d4, #3b82f6);
+            width: 0%;
+            border-radius: 10px;
+            transition: width 0.1s linear;
+        }
+
+        #splash-screen {
+            background-image: url('Gemini_Generated_Image_8g68oq8g68oq8g68.png');
+            background-size: cover;
+            background-position: center;
+        }
+        
+        .splash-overlay {
+            background: rgba(2, 6, 23, 0.7); /* Dark overlay to make text/buttons pop */
+            backdrop-filter: blur(2px);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="app-container">
+        
+        <!-- SCREEN 0: SPLASH SCREEN -->
+        <div id="splash-screen" class="absolute inset-0 flex flex-col justify-end items-center z-[100] pb-20">
+            <div class="splash-overlay absolute inset-0 z-0"></div>
+            
+            <div class="z-10 flex flex-col items-center mb-10 w-full">
+                <!-- Loading State -->
+                <div id="loading-container" class="flex flex-col items-center">
+                    <p id="loading-text" class="text-cyan-300 font-bold tracking-widest mb-3 animate-pulse">INISIALISASI SISTEM...</p>
+                    <div class="loader mb-2">
+                        <div id="loader-bar" class="loader-bar"></div>
+                    </div>
+                    <p id="loading-percent" class="text-slate-400 text-sm">0%</p>
+                </div>
+
+                <!-- Start Button (Hidden initially) -->
+                <button id="btn-start-splash" onclick="enterLoginScreen()" class="hidden bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white font-bold py-4 px-12 rounded-full shadow-[0_0_20px_rgba(6,182,212,0.6)] hover:shadow-[0_0_30px_rgba(6,182,212,0.8)] transition-all transform hover:scale-105 border-2 border-cyan-400/50 text-xl tracking-wider">
+                    <i class="fa-solid fa-power-off mr-2"></i> MULAI SIMULASI
+                </button>
+            </div>
+        </div>
+
+        <!-- SCREEN 1: LOGIN / IDENTITAS -->
+        <div id="login-screen" class="hidden absolute inset-0 flex flex-col justify-center items-center z-50 bg-[#0f172a]/95 backdrop-blur-md">
+            <div class="glass-panel p-10 rounded-2xl w-[450px] text-center shadow-2xl border border-cyan-500/30 relative">
+                <div class="absolute -top-12 left-1/2 transform -translate-x-1/2 w-24 h-24 bg-slate-900 rounded-full border-4 border-cyan-500 flex items-center justify-center shadow-[0_0_20px_rgba(6,182,212,0.6)]">
+                    <i class="fa-solid fa-user-astronaut text-4xl text-cyan-400"></i>
+                </div>
+                
+                <h2 class="text-3xl font-bold text-cyan-400 mb-2 mt-6">Data Praktikan</h2>
+                <p class="text-slate-400 mb-8 text-sm">Silakan lengkapi data diri Anda sebelum memasuki laboratorium maya.</p>
+                
+                <div class="space-y-5 text-left">
+                    <div>
+                        <label class="block text-slate-300 text-sm font-bold mb-2"><i class="fa-solid fa-id-card mr-2 text-cyan-500"></i> Nama Lengkap</label>
+                        <input type="text" id="input-nama" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-cyan-400 transition-colors shadow-inner" placeholder="Masukkan nama Anda..." autocomplete="off">
+                    </div>
+                    <div class="flex space-x-4">
+                        <div class="w-1/2">
+                            <label class="block text-slate-300 text-sm font-bold mb-2"><i class="fa-solid fa-school mr-2 text-cyan-500"></i> Kelas</label>
+                            <input type="text" id="input-kelas" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-cyan-400 transition-colors shadow-inner" placeholder="Cth: XI MIPA 1" autocomplete="off">
+                        </div>
+                        <div class="w-1/2">
+                            <label class="block text-slate-300 text-sm font-bold mb-2"><i class="fa-solid fa-list-ol mr-2 text-cyan-500"></i> No. Absen</label>
+                            <input type="number" id="input-absen" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-cyan-400 transition-colors shadow-inner" placeholder="Cth: 15" autocomplete="off">
+                        </div>
+                    </div>
+                    
+                    <div id="login-error" class="hidden text-red-400 text-sm font-bold text-center bg-red-900/30 border border-red-500/50 p-3 rounded-lg animate-pulse">
+                        <i class="fa-solid fa-triangle-exclamation mr-1"></i> Harap lengkapi semua data!
+                    </div>
+                </div>
+
+                <button onclick="mulaiLab()" class="mt-8 w-full bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white font-bold py-4 px-4 rounded-xl shadow-lg transition-transform transform hover:-translate-y-1 text-lg border border-cyan-400/50">
+                    Masuk Laboratorium <i class="fa-solid fa-arrow-right-to-bracket ml-2"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- SCREEN 2: MAIN APP -->
+        <div id="main-screen" class="hidden h-full flex flex-col w-full relative z-10">
+            
+            <header class="h-[10%] bg-slate-900/80 border-b border-slate-700 flex justify-between items-center px-8 shadow-md backdrop-blur-md">
+                <div class="flex items-center space-x-4">
+                    <div class="w-12 h-12 bg-gradient-to-br from-cyan-600 to-blue-600 rounded-full flex items-center justify-center shadow-lg shadow-cyan-500/50 border border-cyan-400/30">
+                        <i class="fa-solid fa-atom text-white text-2xl animate-spin-slow" style="animation: spin 8s linear infinite;"></i>
+                    </div>
+                    <h1 class="text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-blue-400 tracking-wide">
+                        Lab Maya: Mekanika Kuantum
+                    </h1>
+                </div>
+                
+                <!-- Display User Data -->
+                <div class="flex items-center space-x-4 bg-slate-800/80 py-2 px-5 rounded-full border border-slate-600 shadow-inner">
+                    <div class="w-8 h-8 rounded-full bg-slate-700 flex items-center justify-center border border-slate-500">
+                        <i class="fa-solid fa-user text-cyan-400 text-sm"></i>
+                    </div>
+                    <div class="flex flex-col">
+                        <span id="display-nama" class="text-white font-bold text-sm leading-tight">Nama Siswa</span>
+                        <span id="display-kelas" class="text-cyan-300 text-xs">Kelas / Absen</span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Main Content Area -->
+            <div class="flex h-[90%]">
+                
+                <!-- Sidebar / Tabs Navigation -->
+                <nav class="w-[20%] glass-panel border-r border-slate-700 p-4 flex flex-col space-y-2">
+                    <button id="btn-tab-teori" onclick="switchTab('tab-teori')" class="tab-btn w-full text-left px-4 py-3 rounded-lg font-semibold flex items-center space-x-3 bg-cyan-600 text-white transition-all">
+                        <i class="fa-solid fa-book w-5"></i> <span>Kajian Teori</span>
+                    </button>
+                    <button id="btn-tab-prosedur" onclick="switchTab('tab-prosedur')" class="tab-btn w-full text-left px-4 py-3 rounded-lg font-semibold flex items-center space-x-3 text-slate-400 hover:bg-slate-800 transition-all">
+                        <i class="fa-solid fa-list-check w-5"></i> <span>Prosedur</span>
+                    </button>
+                    <button id="btn-tab-simulasi" onclick="switchTab('tab-simulasi')" class="tab-btn w-full text-left px-4 py-3 rounded-lg font-semibold flex items-center space-x-3 text-slate-400 hover:bg-slate-800 transition-all">
+                        <i class="fa-solid fa-flask w-5"></i> <span>Simulasi Lab</span>
+                    </button>
+                    <button id="btn-tab-lkpd" onclick="switchTab('tab-lkpd')" class="tab-btn w-full text-left px-4 py-3 rounded-lg font-semibold flex items-center space-x-3 text-slate-400 hover:bg-slate-800 transition-all">
+                        <i class="fa-solid fa-file-pen w-5"></i> <span>E-LKPD</span>
+                    </button>
+                    <div class="mt-auto"></div>
+                    <button id="btn-tab-pengembang" onclick="switchTab('tab-pengembang')" class="tab-btn w-full text-left px-4 py-3 rounded-lg font-semibold flex items-center space-x-3 text-slate-400 hover:bg-slate-800 transition-all">
+                        <i class="fa-solid fa-code w-5"></i> <span>Pengembang</span>
+                    </button>
+                </nav>
+
+                <!-- Tabs Content Container -->
+                <main class="w-[80%] p-6 relative">
+                    
+                    <!-- TAB: TEORI -->
+                    <div id="tab-teori" class="tab-content h-full flex flex-col text-slate-200">
+                        <h2 class="text-3xl font-bold text-cyan-400 border-b border-slate-700 pb-3 mb-6">Kajian Teori Mekanika Kuantum</h2>
+                        <div class="grid grid-cols-3 gap-6 flex-grow">
+                            <!-- Card Aufbau -->
+                            <div class="bg-slate-800/80 p-5 rounded-xl border border-slate-700 shadow-lg">
+                                <div class="w-12 h-12 bg-cyan-900/50 rounded-full flex items-center justify-center mb-4 text-cyan-400 text-xl border border-cyan-700">1</div>
+                                <h3 class="text-xl font-bold text-white mb-2">Prinsip Aufbau</h3>
+                                <p class="text-sm text-slate-300 leading-relaxed">
+                                    Elektron-elektron dalam suatu atom akan mengisi orbital dari tingkat energi yang paling rendah ke tingkat energi yang lebih tinggi.<br><br>
+                                    <span class="text-cyan-300 font-semibold">Urutan pengisian:</span><br>
+                                    1s &rarr; 2s &rarr; 2p &rarr; 3s &rarr; 3p &rarr; 4s &rarr; 3d &rarr; 4p ...
+                                </p>
+                            </div>
+                            <!-- Card Pauli -->
+                            <div class="bg-slate-800/80 p-5 rounded-xl border border-slate-700 shadow-lg">
+                                <div class="w-12 h-12 bg-pink-900/50 rounded-full flex items-center justify-center mb-4 text-pink-400 text-xl border border-pink-700">2</div>
+                                <h3 class="text-xl font-bold text-white mb-2">Larangan Pauli</h3>
+                                <p class="text-sm text-slate-300 leading-relaxed">
+                                    Tidak ada dua elektron dalam satu atom yang memiliki keempat bilangan kuantum yang sama.<br><br>
+                                    Akibatnya, satu orbital hanya dapat menampung maksimal <span class="text-pink-300 font-semibold">2 elektron</span> dengan arah spin yang berlawanan (atas dan bawah).
+                                </p>
+                            </div>
+                            <!-- Card Hund -->
+                            <div class="bg-slate-800/80 p-5 rounded-xl border border-slate-700 shadow-lg">
+                                <div class="w-12 h-12 bg-yellow-900/50 rounded-full flex items-center justify-center mb-4 text-yellow-400 text-xl border border-yellow-700">3</div>
+                                <h3 class="text-xl font-bold text-white mb-2">Aturan Hund</h3>
+                                <p class="text-sm text-slate-300 leading-relaxed">
+                                    Pada orbital yang memiliki tingkat energi sama (seperti p, d, f), elektron akan mengisi setiap orbital secara mandiri (satu per satu) dengan spin sejajar (ke atas) sebelum berpasangan.<br><br>
+                                    Ini dilakukan untuk meminimalkan tolakan antar elektron.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB: PROSEDUR -->
+                    <div id="tab-prosedur" class="tab-content hidden h-full flex flex-col">
+                        <h2 class="text-3xl font-bold text-cyan-400 border-b border-slate-700 pb-3 mb-6">Prosedur Penggunaan Simulasi</h2>
+                        <div class="bg-slate-800/60 rounded-xl p-8 border border-slate-700 flex-grow">
+                            <ul class="space-y-6 text-lg text-slate-300">
+                                <li class="flex items-start">
+                                    <div class="w-8 h-8 rounded-full bg-cyan-600 text-white flex items-center justify-center font-bold mr-4 shrink-0">1</div>
+                                    <div>Buka tab <span class="font-bold text-cyan-400">Simulasi Lab</span>.</div>
+                                </li>
+                                <li class="flex items-start">
+                                    <div class="w-8 h-8 rounded-full bg-cyan-600 text-white flex items-center justify-center font-bold mr-4 shrink-0">2</div>
+                                    <div>Pilih unsur yang ingin dikonfigurasikan melalui dropdown menu di sebelah kanan. Perhatikan nomor atom (Z) yang menunjukkan jumlah total elektron.</div>
+                                </li>
+                                <li class="flex items-start">
+                                    <div class="w-8 h-8 rounded-full bg-cyan-600 text-white flex items-center justify-center font-bold mr-4 shrink-0">3</div>
+                                    <div>
+                                        Klik pada kotak orbital (persegi) untuk menempatkan elektron:
+                                        <ul class="list-disc ml-6 mt-2 text-sm text-slate-400 space-y-1">
+                                            <li><span class="text-cyan-400 font-bold">Klik 1x:</span> Menambahkan 1 elektron dengan spin ke atas (↿).</li>
+                                            <li><span class="text-pink-400 font-bold">Klik 2x:</span> Menambahkan elektron ke-2 dengan spin ke bawah (⇂).</li>
+                                            <li><span class="text-white font-bold">Klik 3x:</span> Mengosongkan kembali kotak orbital.</li>
+                                        </ul>
+                                    </div>
+                                </li>
+                                <li class="flex items-start">
+                                    <div class="w-8 h-8 rounded-full bg-cyan-600 text-white flex items-center justify-center font-bold mr-4 shrink-0">4</div>
+                                    <div>Setelah jumlah elektron yang ditempatkan sesuai, klik tombol <span class="bg-green-600 text-white px-2 py-1 rounded text-sm"><i class="fa-solid fa-check"></i> Cek Konfigurasi</span> untuk memvalidasi berdasarkan aturan Aufbau, Pauli, dan Hund.</div>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- TAB: SIMULASI -->
+                    <div id="tab-simulasi" class="tab-content hidden h-full flex space-x-6">
+                        
+                        <!-- Left Panel: Diagram Energi -->
+                        <div class="w-[70%] bg-slate-900 rounded-xl border border-slate-700 relative overflow-hidden flex flex-col shadow-inner">
+                            <div class="absolute top-4 left-6 text-sm font-semibold text-slate-400 z-10">Diagram Tingkat Energi Orbital</div>
+                            
+                            <!-- Area Interaktif -->
+                            <div id="orbital-diagram-container" class="relative w-full flex-grow">
+                                <!-- Generated by JS -->
+                            </div>
+                        </div>
+
+                        <!-- Right Panel: Controls & Feedback -->
+                        <div class="w-[30%] flex flex-col space-y-4">
+                            <!-- Selector Unsur -->
+                            <div class="glass-panel p-5 rounded-xl">
+                                <label class="block text-slate-400 text-sm font-bold mb-2">Pilih Unsur:</label>
+                                <select id="element-select" onchange="changeElement()" class="w-full bg-slate-800 text-white border border-slate-600 rounded-lg px-3 py-2 outline-none focus:border-cyan-400">
+                                    <option value="1">Hidrogen (H, Z=1)</option>
+                                    <option value="2">Helium (He, Z=2)</option>
+                                    <option value="3">Litium (Li, Z=3)</option>
+                                    <option value="4">Berilium (Be, Z=4)</option>
+                                    <option value="5">Boron (B, Z=5)</option>
+                                    <option value="6">Karbon (C, Z=6)</option>
+                                    <option value="7">Nitrogen (N, Z=7)</option>
+                                    <option value="8">Oksigen (O, Z=8)</option>
+                                    <option value="9">Fluorin (F, Z=9)</option>
+                                    <option value="10">Neon (Ne, Z=10)</option>
+                                    <option value="11">Natrium (Na, Z=11)</option>
+                                    <option value="12">Magnesium (Mg, Z=12)</option>
+                                    <option value="13">Aluminium (Al, Z=13)</option>
+                                    <option value="14">Silikon (Si, Z=14)</option>
+                                    <option value="15">Fosfor (P, Z=15)</option>
+                                    <option value="16">Belerang (S, Z=16)</option>
+                                    <option value="17">Klorin (Cl, Z=17)</option>
+                                    <option value="18">Argon (Ar, Z=18)</option>
+                                    <option value="19">Kalium (K, Z=19)</option>
+                                    <option value="20" selected>Kalsium (Ca, Z=20)</option>
+                                    <option value="21">Skandium (Sc, Z=21)</option>
+                                    <option value="22">Titanium (Ti, Z=22)</option>
+                                    <option value="23">Vanadium (V, Z=23)</option>
+                                    <option value="24">Kromium (Cr, Z=24)</option>
+                                    <option value="25">Mangan (Mn, Z=25)</option>
+                                    <option value="26">Besi (Fe, Z=26)</option>
+                                    <option value="27">Kobalt (Co, Z=27)</option>
+                                    <option value="28">Nikel (Ni, Z=28)</option>
+                                    <option value="29">Tembaga (Cu, Z=29)</option>
+                                    <option value="30">Seng (Zn, Z=30)</option>
+                                    <option value="31">Galium (Ga, Z=31)</option>
+                                    <option value="32">Germanium (Ge, Z=32)</option>
+                                    <option value="33">Arsenik (As, Z=33)</option>
+                                    <option value="34">Selenium (Se, Z=34)</option>
+                                    <option value="35">Bromin (Br, Z=35)</option>
+                                    <option value="36">Kripton (Kr, Z=36)</option>
+                                </select>
+                            </div>
+
+                            <!-- Indikator Elektron -->
+                            <div class="glass-panel p-5 rounded-xl flex items-center justify-between">
+                                <div class="text-center">
+                                    <div class="text-3xl font-bold text-cyan-400" id="target-electrons">20</div>
+                                    <div class="text-xs text-slate-400 uppercase tracking-wide">Target <i class="fa-solid fa-e"></i>⁻</div>
+                                </div>
+                                <div class="text-slate-600 text-2xl"><i class="fa-solid fa-arrow-right-arrow-left"></i></div>
+                                <div class="text-center">
+                                    <div class="text-3xl font-bold text-yellow-400" id="current-electrons">0</div>
+                                    <div class="text-xs text-slate-400 uppercase tracking-wide">Ditempatkan</div>
+                                </div>
+                            </div>
+
+                            <!-- Bilangan Kuantum Panel -->
+                            <div class="glass-panel p-4 rounded-xl flex flex-col space-y-2">
+                                <h4 class="text-slate-300 text-xs font-bold text-center border-b border-slate-700 pb-2 uppercase tracking-wider">Kuantum Elektron Terakhir</h4>
+                                <div class="grid grid-cols-4 gap-2 text-center">
+                                    <div class="bg-slate-800/80 rounded py-2 border border-slate-600 shadow-inner">
+                                        <div class="text-[10px] text-slate-400">Utama (n)</div>
+                                        <div class="font-bold text-cyan-400 text-lg" id="qn-n">-</div>
+                                    </div>
+                                    <div class="bg-slate-800/80 rounded py-2 border border-slate-600 shadow-inner">
+                                        <div class="text-[10px] text-slate-400">Azimut (l)</div>
+                                        <div class="font-bold text-pink-400 text-lg" id="qn-l">-</div>
+                                    </div>
+                                    <div class="bg-slate-800/80 rounded py-2 border border-slate-600 shadow-inner">
+                                        <div class="text-[10px] text-slate-400">Magnetik (m)</div>
+                                        <div class="font-bold text-yellow-400 text-lg" id="qn-m">-</div>
+                                    </div>
+                                    <div class="bg-slate-800/80 rounded py-2 border border-slate-600 shadow-inner">
+                                        <div class="text-[10px] text-slate-400">Spin (s)</div>
+                                        <div class="font-bold text-green-400 text-lg" id="qn-s">-</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Buttons -->
+                            <div class="grid grid-cols-2 gap-3 mt-auto">
+                                <button onclick="resetSimulation()" class="bg-slate-700 hover:bg-slate-600 text-white font-bold py-3 rounded-lg transition-colors border border-slate-500 shadow-md">
+                                    <i class="fa-solid fa-rotate-left"></i> Reset
+                                </button>
+                                <button onclick="checkConfiguration()" class="bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-400 hover:to-emerald-500 text-white font-bold py-3 rounded-lg transition-transform transform hover:-translate-y-1 shadow-lg shadow-green-500/30">
+                                    <i class="fa-solid fa-check"></i> Cek
+                                </button>
+                            </div>
+
+                            <!-- Feedback Panel -->
+                            <div id="feedback-panel" class="h-32 glass-panel p-4 rounded-xl border-l-4 border-slate-500 flex flex-col justify-center">
+                                <div class="flex items-center mb-2">
+                                    <i id="feedback-icon" class="fa-solid fa-circle-info text-slate-400 text-xl mr-3"></i>
+                                    <h4 id="feedback-title" class="font-bold text-slate-300">Status</h4>
+                                </div>
+                                <p id="feedback-text" class="text-sm text-slate-400 leading-tight">Mulai tempatkan elektron pada diagram.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB: LKPD -->
+                    <div id="tab-lkpd" class="tab-content hidden h-full flex flex-col">
+                        <h2 class="text-3xl font-bold text-cyan-400 border-b border-slate-700 pb-3 mb-6">Lembar Kerja Peserta Didik (E-LKPD)</h2>
+                        
+                        <div id="lkpd-questions" class="flex-grow bg-slate-800/60 p-6 rounded-xl border border-slate-700 overflow-y-auto">
+                            <form id="quiz-form" class="space-y-8">
+                                
+                                <!-- Q1 -->
+                                <div class="space-y-3">
+                                    <p class="font-semibold text-lg">1. Konfigurasi elektron yang tepat untuk unsur Oksigen (Z=8) berdasarkan aturan mekanika kuantum adalah...</p>
+                                    <label class="flex items-center space-x-3 p-3 rounded bg-slate-900/50 hover:bg-slate-700 cursor-pointer border border-transparent hover:border-cyan-500 transition-colors">
+                                        <input type="radio" name="q1" value="A" class="form-radio text-cyan-500 w-5 h-5">
+                                        <span>A. 1s² 2s² 2p⁴</span>
+                                    </label>
+                                    <label class="flex items-center space-x-3 p-3 rounded bg-slate-900/50 hover:bg-slate-700 cursor-pointer border border-transparent hover:border-cyan-500 transition-colors">
+                                        <input type="radio" name="q1" value="B" class="form-radio text-cyan-500 w-5 h-5">
+                                        <span>B. 1s² 2s² 2p⁶</span>
+                                    </label>
+                                    <label class="flex items-center space-x-3 p-3 rounded bg-slate-900/50 hover:bg-slate-700 cursor-pointer border border-transparent hover:border-cyan-500 transition-colors">
+                                        <input type="radio" name="q1" value="C" class="form-radio text-cyan-500 w-5 h-5">
+                                        <span>C. 1s² 2s² 3s² 3p²</span>
+                                    </label>
+                                </div>
+
+                                <!-- Q2 -->
+                                <div class="space-y-3">
+                                    <p class="font-semibold text-lg">2. Aturan yang menyatakan bahwa tidak ada dua elektron dalam satu atom yang memiliki keempat bilangan kuantum yang sama adalah...</p>
+                                    <label class="flex items-center space-x-3 p-3 rounded bg-slate-900/50 hover:bg-slate-700 cursor-pointer border border-transparent hover:border-cyan-500 transition-colors">
+                                        <input type="radio" name="q2" value="A" class="form-radio text-cyan-500 w-5 h-5">
+                                        <span>A. Prinsip Aufbau</span>
+                                    </label>
+                                    <label class="flex items-center space-x-3 p-3 rounded bg-slate-900/50 hover:bg-slate-700 cursor-pointer border border-transparent hover:border-cyan-500 transition-colors">
+                                        <input type="radio" name="q2" value="B" class="form-radio text-cyan-500 w-5 h-5">
+                                        <span>B. Larangan Pauli</span>
+                                    </label>
+                                    <label class="flex items-center space-x-3 p-3 rounded bg-slate-900/50 hover:bg-slate-700 cursor-pointer border border-transparent hover:border-cyan-500 transition-colors">
+                                        <input type="radio" name="q2" value="C" class="form-radio text-cyan-500 w-5 h-5">
+                                        <span>C. Aturan Hund</span>
+                                    </label>
+                                </div>
+
+                                <!-- Q3 -->
+                                <div class="space-y-3">
+                                    <p class="font-semibold text-lg">3. Berdasarkan Aturan Hund, bagaimana cara 3 elektron mengisi orbital subkulit 2p?</p>
+                                    <label class="flex items-center space-x-3 p-3 rounded bg-slate-900/50 hover:bg-slate-700 cursor-pointer border border-transparent hover:border-cyan-500 transition-colors">
+                                        <input type="radio" name="q3" value="A" class="form-radio text-cyan-500 w-5 h-5">
+                                        <span>A. Berpasangan pada kotak pertama, lalu 1 elektron di kotak kedua, kotak ketiga kosong.</span>
+                                    </label>
+                                    <label class="flex items-center space-x-3 p-3 rounded bg-slate-900/50 hover:bg-slate-700 cursor-pointer border border-transparent hover:border-cyan-500 transition-colors">
+                                        <input type="radio" name="q3" value="B" class="form-radio text-cyan-500 w-5 h-5">
+                                        <span>B. Terisi satu persatu pada ketiga kotak dengan spin sejajar (↿ ↿ ↿).</span>
+                                    </label>
+                                    <label class="flex items-center space-x-3 p-3 rounded bg-slate-900/50 hover:bg-slate-700 cursor-pointer border border-transparent hover:border-cyan-500 transition-colors">
+                                        <input type="radio" name="q3" value="C" class="form-radio text-cyan-500 w-5 h-5">
+                                        <span>C. Terisi penuh pada kotak pertama dan kedua (↿⇂ ↿⇂).</span>
+                                    </label>
+                                </div>
+                                
+                                <button type="button" onclick="submitLKPD()" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold py-3 px-8 rounded-lg shadow-lg transition-transform transform hover:-translate-y-1">
+                                    Kumpulkan Jawaban
+                                </button>
+                            </form>
+                        </div>
+
+                        <!-- Result Modal overlay inside LKPD -->
+                        <div id="lkpd-result" class="hidden absolute inset-0 bg-slate-900/90 flex justify-center items-center rounded-xl z-20 backdrop-blur-sm">
+                            <div class="bg-slate-800 p-8 rounded-2xl border border-cyan-500 text-center max-w-md shadow-2xl">
+                                <i class="fa-solid fa-award text-6xl text-yellow-400 mb-4"></i>
+                                <h3 class="text-2xl font-bold text-white mb-2" id="result-name">Nama Siswa</h3>
+                                <p class="text-slate-400 mb-6" id="result-class">Kelas / Absen</p>
+                                <div class="text-6xl font-black text-cyan-400 mb-6" id="result-score">100</div>
+                                <p class="text-slate-300 mb-8" id="result-message">Luar biasa! Pemahamanmu tentang mekanika kuantum sangat baik.</p>
+                                <button onclick="closeLKPDResult()" class="bg-slate-700 hover:bg-slate-600 text-white py-2 px-6 rounded-lg">Tutup</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB: PENGEMBANG -->
+                    <div id="tab-pengembang" class="tab-content hidden h-full flex justify-center items-center">
+                        <div class="bg-slate-800/80 p-10 rounded-2xl border border-slate-700 shadow-2xl text-center max-w-lg">
+                            <div class="w-24 h-24 bg-gradient-to-br from-cyan-500 to-blue-600 rounded-full mx-auto flex items-center justify-center mb-6 shadow-lg shadow-cyan-500/50 overflow-hidden border-2 border-cyan-400">
+                                <img src="IMG_20191104_112847.jpg" alt="Foto Pengembang" class="w-full h-full object-cover">
+                            </div>
+                            <h2 class="text-2xl font-bold text-white mb-1">Pengembang Simulasi</h2>
+                            <p class="text-cyan-400 font-bold mb-1">Bening Pamularsih., S.Si., M.Pd</p>
+                            <p class="text-slate-400 text-sm mb-6">SMA Negeri 1 Klaten</p>
+                            <p class="text-slate-300 text-sm leading-relaxed mb-6">
+                                Simulasi Lab Maya ini dirancang khusus untuk membantu siswa SMA Fase F memahami konsep abstrak konfigurasi elektron berdasarkan mekanika kuantum (Prinsip Aufbau, Larangan Pauli, dan Aturan Hund) secara interaktif dan visual.
+                            </p>
+                            <div class="flex justify-center space-x-4 text-slate-400">
+                                <i class="fa-brands fa-html5 text-2xl hover:text-orange-500 transition-colors cursor-pointer"></i>
+                                <i class="fa-brands fa-css3-alt text-2xl hover:text-blue-500 transition-colors cursor-pointer"></i>
+                                <i class="fa-brands fa-js text-2xl hover:text-yellow-400 transition-colors cursor-pointer"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                </main>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // State variables
+        let studentInfo = { nama: '', absen: '', kelas: '' };
+        let currentTargetZ = 20; // Default Calcium
+        
+        // Audio Synth
+        let synth;
+        let isAudioInit = false;
+
+        // Configuration of subshells to draw diagram
+        // Array matches energy level order exactly for Aufbau principle validation.
+        const subshells = [
+            { id: '1s', energyOrder: 1, boxes: 1, bottom: 8, left: 15, startIndex: 0, capacity: 2 },
+            { id: '2s', energyOrder: 2, boxes: 1, bottom: 22, left: 15, startIndex: 1, capacity: 2 },
+            { id: '2p', energyOrder: 3, boxes: 3, bottom: 30, left: 40, startIndex: 2, capacity: 6 },
+            { id: '3s', energyOrder: 4, boxes: 1, bottom: 44, left: 15, startIndex: 5, capacity: 2 },
+            { id: '3p', energyOrder: 5, boxes: 3, bottom: 52, left: 40, startIndex: 6, capacity: 6 },
+            { id: '4s', energyOrder: 6, boxes: 1, bottom: 66, left: 15, startIndex: 9, capacity: 2 },
+            { id: '3d', energyOrder: 7, boxes: 5, bottom: 74, left: 65, startIndex: 10, capacity: 10 },
+            { id: '4p', energyOrder: 8, boxes: 3, bottom: 82, left: 40, startIndex: 15, capacity: 6 }
+        ];
+
+        // Total 18 boxes for subshells up to 4p
+        // state: 0=empty, 1=up(↿), 2=up&down(↿⇂)
+        let boxStates = new Array(18).fill(0);
+
+        function initAudio() {
+            if (!isAudioInit) {
+                synth = new Tone.PolySynth(Tone.Synth).toDestination();
+                synth.volume.value = -10;
+                isAudioInit = true;
+            }
+        }
+
+        function playClick() {
+            if(isAudioInit) synth.triggerAttackRelease("C5", "32n");
+        }
+
+        function playSuccess() {
+            if(!isAudioInit) return;
+            const now = Tone.now();
+            synth.triggerAttackRelease(["C4", "E4", "G4"], "8n", now);
+            synth.triggerAttackRelease(["C5", "E5"], "4n", now + 0.2);
+        }
+
+        function playError() {
+            if(!isAudioInit) return;
+            const now = Tone.now();
+            synth.triggerAttackRelease("F3", "8n", now);
+            synth.triggerAttackRelease("C3", "4n", now + 0.2);
+        }
+
+        function mulaiLab() {
+            const nama = document.getElementById('input-nama').value.trim();
+            const absen = document.getElementById('input-absen').value.trim();
+            const kelas = document.getElementById('input-kelas').value.trim();
+
+            if (!nama || !absen || !kelas) {
+                document.getElementById('login-error').classList.remove('hidden');
+                return;
+            }
+
+            // Save info
+            studentInfo = { nama, absen, kelas };
+            document.getElementById('display-nama').innerText = nama;
+            document.getElementById('display-kelas').innerText = kelas + ' / ' + absen;
+
+            // Init Audio context on user gesture
+            initAudio();
+            playSuccess();
+
+            // Transition UI
+            document.getElementById('login-screen').classList.add('hidden');
+            document.getElementById('main-screen').classList.remove('hidden');
+            
+            // Render Diagram
+            renderDiagram();
+        }
+
+        // --- Splash Screen Logic ---
+        function runSplashScreen() {
+            let progress = 0;
+            const bar = document.getElementById('loader-bar');
+            const percent = document.getElementById('loading-percent');
+            const text = document.getElementById('loading-text');
+            const loadingContainer = document.getElementById('loading-container');
+            const startBtn = document.getElementById('btn-start-splash');
+
+            const loadingInterval = setInterval(() => {
+                // Simulate loading progress
+                progress += Math.random() * 5 + 1; 
+                if (progress > 100) progress = 100;
+
+                bar.style.width = `${progress}%`;
+                percent.innerText = `${Math.floor(progress)}%`;
+
+                // Update text based on progress
+                if (progress > 30 && progress < 60) text.innerText = "MEMUAT ASET GRAFIS...";
+                else if (progress > 60 && progress < 90) text.innerText = "MENGKALIBRASI MESIN KUANTUM...";
+                else if (progress >= 100) text.innerText = "SISTEM SIAP!";
+
+                if (progress >= 100) {
+                    clearInterval(loadingInterval);
+                    setTimeout(() => {
+                        loadingContainer.classList.add('hidden');
+                        startBtn.classList.remove('hidden');
+                        
+                        // Add a gentle pulsating animation to the start button
+                        startBtn.classList.add('animate-bounce');
+                        setTimeout(() => startBtn.classList.remove('animate-bounce'), 1000);
+                    }, 500);
+                }
+            }, 100); // Update every 100ms
+        }
+
+        function enterLoginScreen() {
+            // Initialize audio on first real user interaction
+            initAudio();
+            
+            // Play a startup sci-fi sound
+            const now = Tone.now();
+            synth.triggerAttackRelease("C4", "8n", now);
+            synth.triggerAttackRelease("G4", "8n", now + 0.1);
+            synth.triggerAttackRelease("C5", "2n", now + 0.2);
+
+            // Fade out splash screen
+            const splash = document.getElementById('splash-screen');
+            splash.style.transition = 'opacity 0.8s ease';
+            splash.style.opacity = '0';
+            
+            setTimeout(() => {
+                splash.classList.add('hidden');
+                document.getElementById('login-screen').classList.remove('hidden');
+                document.getElementById('login-screen').classList.add('flex');
+            }, 800);
+        }
+
+        function switchTab(tabId) {
+            playClick();
+            // Hide all contents
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            // Show target
+            document.getElementById(tabId).classList.remove('hidden');
+            
+            // Update buttons styling
+            document.querySelectorAll('.tab-btn').forEach(el => {
+                el.classList.remove('bg-cyan-600', 'text-white');
+                el.classList.add('text-slate-400', 'hover:bg-slate-800');
+            });
+            const activeBtn = document.getElementById(`btn-${tabId}`);
+            activeBtn.classList.add('bg-cyan-600', 'text-white');
+            activeBtn.classList.remove('text-slate-400', 'hover:bg-slate-800');
+        }
+
+        function renderDiagram() {
+            const container = document.getElementById('orbital-diagram-container');
+            container.innerHTML = '';
+            
+            // Draw Y-Axis
+            container.innerHTML += `
+                <div class="absolute left-[5%] top-[10%] bottom-[10%] w-0.5 bg-slate-600 rounded">
+                    <div class="absolute -top-6 -left-3 text-slate-400 font-bold text-xs">Energi ↑</div>
+                    <div class="absolute -bottom-2 -left-1.5 w-3 h-3 bg-slate-600 rounded-full"></div>
+                </div>
+            `;
+
+            // Draw X-Axis labels (Subkulit types)
+            container.innerHTML += `
+                <div class="absolute bottom-[2%] left-[15%] text-slate-500 font-bold text-sm w-12 text-center">s</div>
+                <div class="absolute bottom-[2%] left-[40%] text-slate-500 font-bold text-sm w-[152px] text-center">p</div>
+                <div class="absolute bottom-[2%] left-[65%] text-slate-500 font-bold text-sm w-[260px] text-center">d</div>
+            `;
+
+            // Draw Subshells
+            subshells.forEach(sub => {
+                let html = `<div class="absolute flex flex-col items-center transition-all duration-300" style="bottom: ${sub.bottom}%; left: ${sub.left}%;">`;
+                html += `<div class="flex space-x-1">`;
+                
+                for (let i = 0; i < sub.boxes; i++) {
+                    let gIndex = sub.startIndex + i;
+                    let state = boxStates[gIndex];
+                    let content = '';
+                    
+                    if (state === 1) content = '<span class="text-cyan-400 text-3xl harpoon font-black leading-none mt-1">↿</span>';
+                    if (state === 2) content = '<span class="text-cyan-400 text-3xl harpoon font-black leading-none mt-1">↿</span><span class="text-pink-500 text-3xl harpoon font-black leading-none mt-1">⇂</span>';
+                    
+                    let bgClass = state > 0 ? 'bg-slate-800 border-cyan-500/50' : 'bg-slate-800/50 border-slate-600';
+                    let boxShadow = state === 2 ? 'box-shadow: 0 0 10px rgba(6,182,212,0.3);' : '';
+
+                    html += `
+                        <div class="w-12 h-12 border-2 rounded cursor-pointer flex items-center justify-center hover:bg-slate-700 hover:border-cyan-400 transition-all select-none ${bgClass}" 
+                             style="${boxShadow}"
+                             onclick="handleBoxClick(${gIndex})">
+                            ${content}
+                        </div>
+                    `;
+                }
+                
+                html += `</div><span class="text-slate-400 text-xs mt-1 font-bold">${sub.id}</span></div>`;
+                container.innerHTML += html;
+            });
+        }
+
+        function handleBoxClick(index) {
+            playClick();
+            // Cycle: 0 -> 1 -> 2 -> 0
+            boxStates[index] = (boxStates[index] + 1) % 3;
+            renderDiagram();
+            updateCurrentElectrons();
+            updateQuantumNumbers();
+            resetFeedback();
+        }
+
+        function updateCurrentElectrons() {
+            let total = 0;
+            boxStates.forEach(s => { total += s; });
+            document.getElementById('current-electrons').innerText = total;
+            
+            // Visual hint if matched
+            if(total === currentTargetZ) {
+                document.getElementById('current-electrons').classList.replace('text-yellow-400', 'text-green-400');
+            } else {
+                document.getElementById('current-electrons').classList.replace('text-green-400', 'text-yellow-400');
+            }
+        }
+
+        function updateQuantumNumbers() {
+            let lastSubshellIdx = -1;
+            // Cari subkulit tertinggi yang memiliki elektron
+            for (let i = subshells.length - 1; i >= 0; i--) {
+                if (getSubshellElectronCount(i) > 0) {
+                    lastSubshellIdx = i;
+                    break;
+                }
+            }
+
+            // Jika kosong, kembalikan ke strip (-)
+            if (lastSubshellIdx === -1) {
+                document.getElementById('qn-n').innerText = '-';
+                document.getElementById('qn-l').innerText = '-';
+                document.getElementById('qn-m').innerText = '-';
+                document.getElementById('qn-s').innerText = '-';
+                return;
+            }
+
+            const sub = subshells[lastSubshellIdx];
+            const n = parseInt(sub.id.charAt(0));
+            const lChar = sub.id.charAt(1);
+            let l = 0;
+            if (lChar === 'p') l = 1;
+            else if (lChar === 'd') l = 2;
+
+            let lastBoxIdx = -1;
+            let spin = '';
+
+            // Cari elektron terakhir (berdasarkan aturan: cari spin bawah/berpasangan terlebih dahulu, jika tidak ada cari spin atas tertinggi)
+            for (let j = sub.boxes - 1; j >= 0; j--) {
+                if (boxStates[sub.startIndex + j] === 2) {
+                    lastBoxIdx = j;
+                    spin = '-½';
+                    break;
+                }
+            }
+
+            if (lastBoxIdx === -1) {
+                for (let j = sub.boxes - 1; j >= 0; j--) {
+                    if (boxStates[sub.startIndex + j] === 1) {
+                        lastBoxIdx = j;
+                        spin = '+½';
+                        break;
+                    }
+                }
+            }
+
+            // Hitung nilai m berdasarkan posisi kotak di tengah
+            const m = lastBoxIdx - Math.floor(sub.boxes / 2);
+            const mDisplay = m > 0 ? '+' + m : m.toString();
+
+            // Update UI
+            document.getElementById('qn-n').innerText = n;
+            document.getElementById('qn-l').innerText = l;
+            document.getElementById('qn-m').innerText = mDisplay;
+            document.getElementById('qn-s').innerText = spin;
+        }
+
+        function changeElement() {
+            playClick();
+            currentTargetZ = parseInt(document.getElementById('element-select').value);
+            document.getElementById('target-electrons').innerText = currentTargetZ;
+            resetSimulation();
+        }
+
+        function resetSimulation() {
+            playClick();
+            boxStates.fill(0);
+            renderDiagram();
+            updateCurrentElectrons();
+            updateQuantumNumbers();
+            resetFeedback();
+        }
+
+        function getSubshellElectronCount(subshellIndex) {
+            let sub = subshells[subshellIndex];
+            let count = 0;
+            for(let i=0; i<sub.boxes; i++) {
+                count += boxStates[sub.startIndex + i];
+            }
+            return count;
+        }
+
+        function checkConfiguration() {
+            // Calculate total
+            let total = 0;
+            boxStates.forEach(s => total += s);
+
+            if (total !== currentTargetZ) {
+                playError();
+                showFeedback("Gagal", `Jumlah elektron tidak sesuai! Seharusnya ${currentTargetZ} elektron.`, "error");
+                return;
+            }
+
+            // 1. Check Aufbau Principle
+            // Must fill from lower energy to higher energy.
+            let aufbauViolated = false;
+            let highestSubshellIdx = -1;
+
+            // Find highest subshell that has at least 1 electron
+            for (let i = 0; i < subshells.length; i++) {
+                if (getSubshellElectronCount(i) > 0) highestSubshellIdx = i;
+            }
+
+            // Check if all subshells BEFORE the highest one are FULL
+            for (let i = 0; i < highestSubshellIdx; i++) {
+                if (getSubshellElectronCount(i) < subshells[i].capacity) {
+                    aufbauViolated = true;
+                    break;
+                }
+            }
+
+            if (aufbauViolated) {
+                playError();
+                showFeedback("Pelanggaran Aufbau", "Isi orbital dengan tingkat energi lebih rendah sampai penuh terlebih dahulu sebelum mengisi tingkat energi di atasnya.", "error");
+                return;
+            }
+
+            // 2. Check Hund's Rule
+            let hundViolated = false;
+            for (let i = 0; i < subshells.length; i++) {
+                let sub = subshells[i];
+                if (sub.boxes > 1) {
+                    let counts = [];
+                    for (let j = 0; j < sub.boxes; j++) {
+                        counts.push(boxStates[sub.startIndex + j]);
+                    }
+                    
+                    let emptyBoxes = counts.filter(c => c === 0).length;
+                    let pairedBoxes = counts.filter(c => c === 2).length;
+                    
+                    // Hund Rule 1: Cannot pair if there are empty boxes
+                    if (pairedBoxes > 0 && emptyBoxes > 0) {
+                        hundViolated = true;
+                    }
+
+                    // Hund Rule 2 (Convention): Fill from left to right for single electrons
+                    for (let j = 0; j < sub.boxes - 1; j++) {
+                        if (counts[j] < counts[j+1]) {
+                            hundViolated = true; 
+                        }
+                    }
+                }
+            }
+
+            if (hundViolated) {
+                playError();
+                showFeedback("Pelanggaran Aturan Hund", "Pada subkulit (p/d), isi setiap kotak dengan 1 elektron (spin atas) terlebih dahulu sebelum memasangkannya.", "error");
+                return;
+            }
+
+            // 3. Pauli Exclusion is automatically handled by the UI restricting to max 2 opposite spins per box.
+
+            playSuccess();
+            showFeedback("Luar Biasa!", "Konfigurasi elektron sudah mematuhi semua aturan mekanika kuantum.", "success");
+        }
+
+        function showFeedback(title, msg, type) {
+            const panel = document.getElementById('feedback-panel');
+            const icon = document.getElementById('feedback-icon');
+            const tEl = document.getElementById('feedback-title');
+            const mEl = document.getElementById('feedback-text');
+
+            tEl.innerText = title;
+            mEl.innerText = msg;
+            
+            panel.classList.remove('border-slate-500', 'border-red-500', 'border-green-500');
+            icon.className = "text-xl mr-3 ";
+
+            if (type === 'error') {
+                panel.classList.add('border-red-500');
+                icon.className += "fa-solid fa-circle-xmark text-red-500";
+                tEl.className = "font-bold text-red-400";
+            } else if (type === 'success') {
+                panel.classList.add('border-green-500');
+                icon.className += "fa-solid fa-circle-check text-green-500";
+                tEl.className = "font-bold text-green-400";
+            }
+        }
+
+        function resetFeedback() {
+            const panel = document.getElementById('feedback-panel');
+            const icon = document.getElementById('feedback-icon');
+            const tEl = document.getElementById('feedback-title');
+            const mEl = document.getElementById('feedback-text');
+
+            tEl.innerText = "Status";
+            tEl.className = "font-bold text-slate-300";
+            mEl.innerText = "Mulai tempatkan elektron pada diagram.";
+            
+            panel.classList.remove('border-red-500', 'border-green-500');
+            panel.classList.add('border-slate-500');
+            icon.className = "fa-solid fa-circle-info text-slate-400 text-xl mr-3";
+        }
+
+        function submitLKPD() {
+            playClick();
+            let score = 0;
+            const form = document.getElementById('quiz-form');
+            
+            if(form.q1.value === 'A') score += 33.3;
+            if(form.q2.value === 'B') score += 33.3;
+            if(form.q3.value === 'B') score += 33.4;
+            
+            const finalScore = Math.round(score);
+
+            document.getElementById('result-name').innerText = studentInfo.nama;
+            document.getElementById('result-class').innerText = `${studentInfo.kelas} / Absen: ${studentInfo.absen}`;
+            document.getElementById('result-score').innerText = finalScore;
+            
+            const msgEl = document.getElementById('result-message');
+            if (finalScore === 100) {
+                msgEl.innerText = "Sempurna! Pemahamanmu sangat luar biasa.";
+                playSuccess();
+            } else if (finalScore > 60) {
+                msgEl.innerText = "Bagus! Kamu sudah memahami konsep dasar dengan baik.";
+            } else {
+                msgEl.innerText = "Jangan menyerah, coba pelajari ulang materi di tab Teori.";
+                playError();
+            }
+
+            document.getElementById('lkpd-result').classList.remove('hidden');
+        }
+
+        function closeLKPDResult() {
+            playClick();
+            document.getElementById('lkpd-result').classList.add('hidden');
+        }
+
+        // Start splash screen loading on page load
+        window.onload = function() {
+            runSplashScreen();
+            // Initialize empty diagram hidden in background
+            renderDiagram();
+        };
+    </script>
+</body>
+</html>
